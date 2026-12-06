@@ -68,6 +68,17 @@ class PixelCanvas:
         self.root.bind("g", lambda event: self.set_tool("fill"))
         self.root.bind("i", lambda event: self.set_tool("picker"))
 
+    def make_button(self, parent, label, action, background, foreground, compact=False):
+        return tk.Button(parent, text=label, command=action, bg=background, fg=foreground,
+                         activebackground=background, activeforeground=foreground,
+                         relief="flat", bd=0, cursor="hand2",
+                         font=("Segoe UI", 8 if compact else 9, "bold"),
+                         padx=9 if compact else 10, pady=6 if compact else 9)
+
+    def section_label(self, parent, value, top=20):
+        tk.Label(parent, text=value.upper(), bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=16, pady=(top, 10))
+
     def build_interface(self):
         header = tk.Frame(self.root, bg=BG, height=76)
         header.pack(fill="x", padx=24, pady=(16, 12))
@@ -120,9 +131,34 @@ class PixelCanvas:
         tk.Label(footer, text="B brush   E eraser   G fill   I picker   Ctrl + S save",
                  bg=BG, fg="#69788b", font=("Segoe UI", 8)).pack(side="right")
 
-    def section_label(self, parent, value, top=20):
-        tk.Label(parent, text=value.upper(), bg=PANEL, fg=MUTED,
-                 font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=16, pady=(top, 10))
+    def build_canvas_header(self, parent):
+        bar = tk.Frame(parent, bg=PANEL, height=58, highlightthickness=1, highlightbackground=LINE)
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        bar.pack_propagate(False)
+        left = tk.Frame(bar, bg=PANEL)
+        left.pack(side="left", fill="y", padx=16)
+        tk.Label(left, text="WORKSPACE", bg=PANEL, fg=TEXT, font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(10, 0))
+        tk.Label(left, textvariable=self.size_value, bg=PANEL, fg=MUTED, font=("Segoe UI", 8)).pack(anchor="w")
+
+        zoom = tk.Frame(bar, bg=PANEL)
+        zoom.pack(side="right", padx=12, pady=10)
+        self.make_button(zoom, "−", lambda: self.change_zoom(-2), PANEL_LIGHT, TEXT, compact=True).pack(side="left", padx=2)
+        tk.Label(zoom, textvariable=self.zoom_value, bg=PANEL, fg=MUTED,
+                 width=5, font=("Segoe UI", 8, "bold")).pack(side="left")
+        self.make_button(zoom, "+", lambda: self.change_zoom(2), PANEL_LIGHT, TEXT, compact=True).pack(side="left", padx=2)
+
+    def build_canvas_area(self, parent):
+        stage = tk.Frame(parent, bg="#0a0e14", highlightthickness=1, highlightbackground=LINE)
+        stage.grid(row=1, column=0, sticky="nsew")
+        stage.grid_rowconfigure(0, weight=1)
+        stage.grid_columnconfigure(0, weight=1)
+        self.canvas = tk.Canvas(stage, bg="#0a0e14", highlightthickness=0, cursor="crosshair")
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        ybar = ttk.Scrollbar(stage, orient="vertical", command=self.canvas.yview)
+        xbar = ttk.Scrollbar(stage, orient="horizontal", command=self.canvas.xview)
+        ybar.grid(row=0, column=1, sticky="ns")
+        xbar.grid(row=1, column=0, sticky="ew")
+        self.canvas.configure(xscrollcommand=xbar.set, yscrollcommand=ybar.set)
 
     def build_tools(self, parent):
         self.section_label(parent, "Tools", 18)
@@ -157,35 +193,6 @@ class PixelCanvas:
         self.section_label(parent, "Actions", 25)
         self.make_button(parent, "Clear canvas", self.clear_canvas, PANEL_LIGHT, TEXT).pack(fill="x", padx=13, pady=3)
         self.make_button(parent, "Save as PNG  ↗", self.save_image, "#263d3a", ACCENT).pack(fill="x", padx=13, pady=(7, 4))
-
-    def build_canvas_header(self, parent):
-        bar = tk.Frame(parent, bg=PANEL, height=58, highlightthickness=1, highlightbackground=LINE)
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
-        bar.pack_propagate(False)
-        left = tk.Frame(bar, bg=PANEL)
-        left.pack(side="left", fill="y", padx=16)
-        tk.Label(left, text="WORKSPACE", bg=PANEL, fg=TEXT, font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(10, 0))
-        tk.Label(left, textvariable=self.size_value, bg=PANEL, fg=MUTED, font=("Segoe UI", 8)).pack(anchor="w")
-
-        zoom = tk.Frame(bar, bg=PANEL)
-        zoom.pack(side="right", padx=12, pady=10)
-        self.make_button(zoom, "−", lambda: self.change_zoom(-2), PANEL_LIGHT, TEXT, compact=True).pack(side="left", padx=2)
-        tk.Label(zoom, textvariable=self.zoom_value, bg=PANEL, fg=MUTED,
-                 width=5, font=("Segoe UI", 8, "bold")).pack(side="left")
-        self.make_button(zoom, "+", lambda: self.change_zoom(2), PANEL_LIGHT, TEXT, compact=True).pack(side="left", padx=2)
-
-    def build_canvas_area(self, parent):
-        stage = tk.Frame(parent, bg="#0a0e14", highlightthickness=1, highlightbackground=LINE)
-        stage.grid(row=1, column=0, sticky="nsew")
-        stage.grid_rowconfigure(0, weight=1)
-        stage.grid_columnconfigure(0, weight=1)
-        self.canvas = tk.Canvas(stage, bg="#0a0e14", highlightthickness=0, cursor="crosshair")
-        self.canvas.grid(row=0, column=0, sticky="nsew")
-        ybar = ttk.Scrollbar(stage, orient="vertical", command=self.canvas.yview)
-        xbar = ttk.Scrollbar(stage, orient="horizontal", command=self.canvas.xview)
-        ybar.grid(row=0, column=1, sticky="ns")
-        xbar.grid(row=1, column=0, sticky="ew")
-        self.canvas.configure(xscrollcommand=xbar.set, yscrollcommand=ybar.set)
 
     def build_palette(self, parent):
         self.section_label(parent, "Color", 18)
@@ -230,23 +237,6 @@ class PixelCanvas:
                  bg=PANEL_LIGHT, fg=MUTED, justify="left", wraplength=175,
                  font=("Segoe UI", 8)).pack(anchor="w", padx=10, pady=(0, 10))
 
-    def make_button(self, parent, label, action, background, foreground, compact=False):
-        return tk.Button(parent, text=label, command=action, bg=background, fg=foreground,
-                         activebackground=background, activeforeground=foreground,
-                         relief="flat", bd=0, cursor="hand2",
-                         font=("Segoe UI", 8 if compact else 9, "bold"),
-                         padx=9 if compact else 10, pady=6 if compact else 9)
-
-    def set_tool(self, tool):
-        self.tool = tool
-        for key, button in self.tool_buttons.items():
-            if key == tool:
-                button.configure(bg="#28433f", fg=ACCENT)
-            else:
-                button.configure(bg=PANEL_LIGHT, fg=TEXT)
-        self.status_value.set(f"{tool.title()} tool selected")
-        self.canvas.configure(cursor="crosshair" if tool != "picker" else "tcross")
-
     def set_color(self, color):
         self.selected_color = color.lower()
         self.hex_value.set(self.selected_color.upper())
@@ -255,6 +245,11 @@ class PixelCanvas:
             button.configure(highlightthickness=2 if value == self.selected_color else 0,
                              highlightbackground=ACCENT, highlightcolor=ACCENT)
         self.status_value.set(f"Selected {self.selected_color.upper()}")
+
+    def choose_color(self):
+        result = colorchooser.askcolor(color=self.selected_color, title="Choose a pixel color", parent=self.root)
+        if result and result[1]:
+            self.set_color(result[1])
 
     def apply_hex(self):
         value = self.hex_value.get().strip()
@@ -265,20 +260,15 @@ class PixelCanvas:
             return
         self.set_color(value)
 
-    def choose_color(self):
-        result = colorchooser.askcolor(color=self.selected_color, title="Choose a pixel color", parent=self.root)
-        if result and result[1]:
-            self.set_color(result[1])
-
-    def canvas_resized(self, event=None):
-        if not hasattr(self, "canvas"):
-            return
-        new_x = max(24, (self.canvas.winfo_width() - self.width * self.cell_size) // 2)
-        new_y = max(24, (self.canvas.winfo_height() - self.height * self.cell_size) // 2)
-        if new_x != self.offset_x or new_y != self.offset_y:
-            self.offset_x = new_x
-            self.offset_y = new_y
-            self.draw_canvas()
+    def set_tool(self, tool):
+        self.tool = tool
+        for key, button in self.tool_buttons.items():
+            if key == tool:
+                button.configure(bg="#28433f", fg=ACCENT)
+            else:
+                button.configure(bg=PANEL_LIGHT, fg=TEXT)
+        self.status_value.set(f"{tool.title()} tool selected")
+        self.canvas.configure(cursor="crosshair" if tool != "picker" else "tcross")
 
     def draw_canvas(self):
         self.canvas.delete("all")
@@ -306,6 +296,43 @@ class PixelCanvas:
         self.width_value.set(str(self.width))
         self.height_value.set(str(self.height))
 
+    def canvas_resized(self, event=None):
+        if not hasattr(self, "canvas"):
+            return
+        new_x = max(24, (self.canvas.winfo_width() - self.width * self.cell_size) // 2)
+        new_y = max(24, (self.canvas.winfo_height() - self.height * self.cell_size) // 2)
+        if new_x != self.offset_x or new_y != self.offset_y:
+            self.offset_x = new_x
+            self.offset_y = new_y
+            self.draw_canvas()
+
+    def change_zoom(self, amount):
+        self.cell_size = max(10, min(42, self.cell_size + amount))
+        self.draw_canvas()
+
+    def resize_canvas(self):
+        try:
+            new_width = int(self.width_value.get())
+            new_height = int(self.height_value.get())
+        except ValueError:
+            messagebox.showerror("Invalid dimensions", "Width and height must be whole numbers.", parent=self.root)
+            return
+        if not 1 <= new_width <= 128 or not 1 <= new_height <= 128:
+            messagebox.showerror("Invalid dimensions", "Choose a width and height between 1 and 128.", parent=self.root)
+            return
+        if new_width < self.width or new_height < self.height:
+            if not messagebox.askyesno("Resize canvas", "The smaller dimensions will crop pixels outside the new canvas. Continue?", parent=self.root):
+                return
+        updated = [[WHITE for _ in range(new_width)] for _ in range(new_height)]
+        for row in range(min(self.height, new_height)):
+            for col in range(min(self.width, new_width)):
+                updated[row][col] = self.pixels[row][col]
+        self.width = new_width
+        self.height = new_height
+        self.pixels = updated
+        self.draw_canvas()
+        self.status_value.set(f"Canvas resized to {self.width} × {self.height}")
+
     def pixel_at(self, event):
         x = self.canvas.canvasx(event.x) - self.offset_x
         y = self.canvas.canvasy(event.y) - self.offset_y
@@ -314,6 +341,53 @@ class PixelCanvas:
         if 0 <= row < self.height and 0 <= col < self.width:
             return row, col
         return None
+
+    def paint_pixel(self, row, col):
+        value = WHITE if self.tool == "eraser" else self.selected_color
+        if self.pixels[row][col] == value:
+            return
+        self.pixels[row][col] = value
+        self.canvas.itemconfigure(self.rectangles[row][col], fill=value)
+        self.last_pixel = (row, col)
+        self.status_value.set(f"Editing pixel  {col + 1}, {row + 1}")
+
+    def paint_line(self, start, end):
+        row, col = start
+        end_row, end_col = end
+        change_col = abs(end_col - col)
+        step_col = 1 if col < end_col else -1
+        change_row = -abs(end_row - row)
+        step_row = 1 if row < end_row else -1
+        error = change_col + change_row
+        while True:
+            self.paint_pixel(row, col)
+            if row == end_row and col == end_col:
+                break
+            twice_error = 2 * error
+            if twice_error >= change_row:
+                error += change_row
+                col += step_col
+            if twice_error <= change_col:
+                error += change_col
+                row += step_row
+
+    def fill_area(self, row, col):
+        target = self.pixels[row][col]
+        replacement = self.selected_color
+        if target == replacement:
+            return
+        pending = deque([(row, col)])
+        self.pixels[row][col] = replacement
+        while pending:
+            current_row, current_col = pending.popleft()
+            for next_row, next_col in ((current_row - 1, current_col), (current_row + 1, current_col),
+                                       (current_row, current_col - 1), (current_row, current_col + 1)):
+                if 0 <= next_row < self.height and 0 <= next_col < self.width:
+                    if self.pixels[next_row][next_col] == target:
+                        self.pixels[next_row][next_col] = replacement
+                        pending.append((next_row, next_col))
+        self.draw_canvas()
+        self.status_value.set("Area filled")
 
     def start_action(self, event):
         point = self.pixel_at(event)
@@ -339,90 +413,9 @@ class PixelCanvas:
             else:
                 self.paint_line(self.last_pixel, point)
 
-    def paint_line(self, start, end):
-        row, col = start
-        end_row, end_col = end
-        change_col = abs(end_col - col)
-        step_col = 1 if col < end_col else -1
-        change_row = -abs(end_row - row)
-        step_row = 1 if row < end_row else -1
-        error = change_col + change_row
-        while True:
-            self.paint_pixel(row, col)
-            if row == end_row and col == end_col:
-                break
-            twice_error = 2 * error
-            if twice_error >= change_row:
-                error += change_row
-                col += step_col
-            if twice_error <= change_col:
-                error += change_col
-                row += step_row
-
     def stop_action(self, event=None):
         self.drawing = False
         self.last_pixel = None
-
-    def paint_pixel(self, row, col):
-        value = WHITE if self.tool == "eraser" else self.selected_color
-        if self.pixels[row][col] == value:
-            return
-        self.pixels[row][col] = value
-        self.canvas.itemconfigure(self.rectangles[row][col], fill=value)
-        self.last_pixel = (row, col)
-        self.status_value.set(f"Editing pixel  {col + 1}, {row + 1}")
-
-    def fill_area(self, row, col):
-        target = self.pixels[row][col]
-        replacement = self.selected_color
-        if target == replacement:
-            return
-        pending = deque([(row, col)])
-        self.pixels[row][col] = replacement
-        while pending:
-            current_row, current_col = pending.popleft()
-            for next_row, next_col in ((current_row - 1, current_col), (current_row + 1, current_col),
-                                       (current_row, current_col - 1), (current_row, current_col + 1)):
-                if 0 <= next_row < self.height and 0 <= next_col < self.width:
-                    if self.pixels[next_row][next_col] == target:
-                        self.pixels[next_row][next_col] = replacement
-                        pending.append((next_row, next_col))
-        self.draw_canvas()
-        self.status_value.set("Area filled")
-
-    def resize_canvas(self):
-        try:
-            new_width = int(self.width_value.get())
-            new_height = int(self.height_value.get())
-        except ValueError:
-            messagebox.showerror("Invalid dimensions", "Width and height must be whole numbers.", parent=self.root)
-            return
-        if not 1 <= new_width <= 128 or not 1 <= new_height <= 128:
-            messagebox.showerror("Invalid dimensions", "Choose a width and height between 1 and 128.", parent=self.root)
-            return
-        if new_width < self.width or new_height < self.height:
-            if not messagebox.askyesno("Resize canvas", "The smaller dimensions will crop pixels outside the new canvas. Continue?", parent=self.root):
-                return
-        updated = [[WHITE for _ in range(new_width)] for _ in range(new_height)]
-        for row in range(min(self.height, new_height)):
-            for col in range(min(self.width, new_width)):
-                updated[row][col] = self.pixels[row][col]
-        self.width = new_width
-        self.height = new_height
-        self.pixels = updated
-        self.draw_canvas()
-        self.status_value.set(f"Canvas resized to {self.width} × {self.height}")
-
-    def change_zoom(self, amount):
-        self.cell_size = max(10, min(42, self.cell_size + amount))
-        self.draw_canvas()
-
-    def clear_canvas(self):
-        if not messagebox.askyesno("Clear canvas", "Clear every pixel and start fresh?", parent=self.root):
-            return
-        self.pixels = [[WHITE for _ in range(self.width)] for _ in range(self.height)]
-        self.draw_canvas()
-        self.status_value.set("Canvas cleared")
 
     def save_image(self):
         path = filedialog.asksaveasfilename(
@@ -445,6 +438,14 @@ class PixelCanvas:
             self.status_value.set(f"Saved PNG  ·  {path}")
         except OSError as error:
             messagebox.showerror("Could not save image", str(error), parent=self.root)
+
+    def clear_canvas(self):
+        if not messagebox.askyesno("Clear canvas", "Clear every pixel and start fresh?", parent=self.root):
+            return
+        self.pixels = [[WHITE for _ in range(self.width)] for _ in range(self.height)]
+        self.draw_canvas()
+        self.status_value.set("Canvas cleared")
+
 
 
 def main():
