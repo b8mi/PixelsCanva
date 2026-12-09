@@ -1,8 +1,9 @@
-import tkinter as tk
-from tkinter import ttk, filedialog, colorchooser, messagebox
-from PIL import Image
-from collections import deque
 import re
+import tkinter as tk
+from collections import deque
+from tkinter import ttk, filedialog, colorchooser, messagebox
+
+from PIL import Image
 
 
 BG = "#0d1118"
@@ -32,7 +33,7 @@ class PixelCanvas:
         self.tool = "brush"
         self.drawing = False
         self.last_pixel = None
-        self.pixels = [[WHITE for _ in range(self.width)] for _ in range(self.height)]
+        self.pixels = self.blank_pixels(self.width, self.height)
         self.rectangles = []
         self.palette_buttons = []
         self.width_value = tk.StringVar(value=str(self.width))
@@ -59,14 +60,16 @@ class PixelCanvas:
         self.canvas.bind("<Button-1>", self.start_action)
         self.canvas.bind("<B1-Motion>", self.drag_action)
         self.canvas.bind("<ButtonRelease-1>", self.stop_action)
-        self.root.bind("<Control-s>", lambda event: self.save_image())
-        self.root.bind("<Control-S>", lambda event: self.save_image())
-        self.root.bind("<Control-n>", lambda event: self.clear_canvas())
-        self.root.bind("<Control-N>", lambda event: self.clear_canvas())
-        self.root.bind("b", lambda event: self.set_tool("brush"))
-        self.root.bind("e", lambda event: self.set_tool("eraser"))
-        self.root.bind("g", lambda event: self.set_tool("fill"))
-        self.root.bind("i", lambda event: self.set_tool("picker"))
+        for key in ("<Control-s>", "<Control-S>"):
+            self.root.bind(key, lambda event: self.save_image())
+        for key in ("<Control-n>", "<Control-N>"):
+            self.root.bind(key, lambda event: self.clear_canvas())
+        for key, tool in (("b", "brush"), ("e", "eraser"), ("g", "fill"), ("i", "picker")):
+            self.root.bind(key, lambda event, tool=tool: self.set_tool(tool))
+
+    @staticmethod
+    def blank_pixels(width, height):
+        return [[WHITE] * width for _ in range(height)]
 
     def make_button(self, parent, label, action, background, foreground, compact=False):
         return tk.Button(parent, text=label, command=action, bg=background, fg=foreground,
@@ -263,10 +266,8 @@ class PixelCanvas:
     def set_tool(self, tool):
         self.tool = tool
         for key, button in self.tool_buttons.items():
-            if key == tool:
-                button.configure(bg="#28433f", fg=ACCENT)
-            else:
-                button.configure(bg=PANEL_LIGHT, fg=TEXT)
+            bg, fg = ("#28433f", ACCENT) if key == tool else (PANEL_LIGHT, TEXT)
+            button.configure(bg=bg, fg=fg)
         self.status_value.set(f"{tool.title()} tool selected")
         self.canvas.configure(cursor="crosshair" if tool != "picker" else "tcross")
 
@@ -323,7 +324,7 @@ class PixelCanvas:
         if new_width < self.width or new_height < self.height:
             if not messagebox.askyesno("Resize canvas", "The smaller dimensions will crop pixels outside the new canvas. Continue?", parent=self.root):
                 return
-        updated = [[WHITE for _ in range(new_width)] for _ in range(new_height)]
+        updated = self.blank_pixels(new_width, new_height)
         for row in range(min(self.height, new_height)):
             for col in range(min(self.width, new_width)):
                 updated[row][col] = self.pixels[row][col]
@@ -442,10 +443,9 @@ class PixelCanvas:
     def clear_canvas(self):
         if not messagebox.askyesno("Clear canvas", "Clear every pixel and start fresh?", parent=self.root):
             return
-        self.pixels = [[WHITE for _ in range(self.width)] for _ in range(self.height)]
+        self.pixels = self.blank_pixels(self.width, self.height)
         self.draw_canvas()
         self.status_value.set("Canvas cleared")
-
 
 
 def main():
