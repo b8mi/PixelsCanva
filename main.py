@@ -5,8 +5,8 @@ from tkinter import ttk, filedialog, colorchooser, messagebox
 
 from PIL import Image
 
-BG = "#0d1118"
 PANEL = "#151b25"
+BG = "#0d1118"
 PANEL_LIGHT = "#1c2532"
 LINE = "#293444"
 TEXT = "#edf2f7"
