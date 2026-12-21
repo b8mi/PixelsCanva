@@ -16,13 +16,27 @@ WHITE = "#ffffff"
 
 
 class PixelCanvas:
+    """Tkinter pixel art editor with native-resolution PNG export."""
+
+    # Initialization and configuration
+
     def __init__(self, root):
         self.root = root
+        self.configure_window()
+        self.initialize_state()
+        self.initialize_variables()
+        self.configure_styles()
+        self.build_interface()
+        self.draw_canvas()
+        self.bind_events()
+
+    def configure_window(self):
         self.root.title("Pixel Canvas")
         self.root.geometry("1180x760")
         self.root.minsize(940, 640)
         self.root.configure(bg=BG)
 
+    def initialize_state(self):
         self.width = 16
         self.height = 16
         self.cell_size = 26
@@ -35,6 +49,8 @@ class PixelCanvas:
         self.pixels = self.blank_pixels(self.width, self.height)
         self.rectangles = []
         self.palette_buttons = []
+
+    def initialize_variables(self):
         self.width_value = tk.StringVar(value=str(self.width))
         self.height_value = tk.StringVar(value=str(self.height))
         self.hex_value = tk.StringVar(value=self.selected_color.upper())
@@ -48,13 +64,14 @@ class PixelCanvas:
             "#d56bc7", "#f08fa8", "#9a674b", "#354b68"
         ]
 
+    def configure_styles(self):
         self.style = ttk.Style()
         self.style.theme_use("clam")
         self.style.configure("Pixel.TSpinbox", fieldbackground=PANEL_LIGHT, background=PANEL_LIGHT,
                              foreground=TEXT, arrowcolor=TEXT, bordercolor=LINE, lightcolor=LINE,
                              darkcolor=LINE, padding=6)
-        self.build_interface()
-        self.draw_canvas()
+
+    def bind_events(self):
         self.canvas.bind("<Configure>", self.canvas_resized)
         self.canvas.bind("<Button-1>", self.start_action)
         self.canvas.bind("<B1-Motion>", self.drag_action)
@@ -66,9 +83,7 @@ class PixelCanvas:
         for key, tool in (("b", "brush"), ("e", "eraser"), ("g", "fill"), ("i", "picker")):
             self.root.bind(key, lambda event, tool=tool: self.set_tool(tool))
 
-    @staticmethod
-    def blank_pixels(width, height):
-        return [[WHITE] * width for _ in range(height)]
+    # Reusable widgets
 
     def make_button(self, parent, label, action, background, foreground, compact=False):
         return tk.Button(parent, text=label, command=action, bg=background, fg=foreground,
@@ -81,7 +96,14 @@ class PixelCanvas:
         tk.Label(parent, text=value.upper(), bg=PANEL, fg=MUTED,
                  font=("Segoe UI", 8, "bold")).pack(anchor="w", padx=16, pady=(top, 10))
 
+    # Interface layout
+
     def build_interface(self):
+        self.build_header()
+        self.build_workspace()
+        self.build_footer()
+
+    def build_header(self):
         header = tk.Frame(self.root, bg=BG, height=76)
         header.pack(fill="x", padx=24, pady=(16, 12))
         header.pack_propagate(False)
@@ -103,6 +125,7 @@ class PixelCanvas:
                  font=("Segoe UI", 8, "bold")).pack(side="right", padx=(12, 0))
         tk.Label(right_head, text="●", bg=BG, fg=ACCENT, font=("Segoe UI", 10)).pack(side="right")
 
+    def build_workspace(self):
         body = tk.Frame(self.root, bg=BG)
         body.pack(fill="both", expand=True, padx=24, pady=(0, 16))
         body.grid_rowconfigure(0, weight=1)
@@ -125,6 +148,7 @@ class PixelCanvas:
         right_panel.grid_propagate(False)
         self.build_palette(right_panel)
 
+    def build_footer(self):
         footer = tk.Frame(self.root, bg=BG, height=30)
         footer.pack(fill="x", padx=25, pady=(0, 10))
         footer.pack_propagate(False)
@@ -162,7 +186,14 @@ class PixelCanvas:
         xbar.grid(row=1, column=0, sticky="ew")
         self.canvas.configure(xscrollcommand=xbar.set, yscrollcommand=ybar.set)
 
+    # Tools and canvas controls
+
     def build_tools(self, parent):
+        self.build_tool_buttons(parent)
+        self.build_dimension_controls(parent)
+        self.build_action_buttons(parent)
+
+    def build_tool_buttons(self, parent):
         self.section_label(parent, "Tools", 18)
         self.tool_buttons = {}
         tool_data = [("brush", "✎", "Brush", "B"), ("eraser", "▱", "Eraser", "E"),
@@ -176,6 +207,7 @@ class PixelCanvas:
             button.pack(fill="x", padx=12, pady=3)
             self.tool_buttons[key] = button
 
+    def build_dimension_controls(self, parent):
         self.section_label(parent, "Canvas", 28)
         size_frame = tk.Frame(parent, bg=PANEL)
         size_frame.pack(fill="x", padx=13)
@@ -192,11 +224,20 @@ class PixelCanvas:
         tk.Label(parent, text="1–128 pixels per side", bg=PANEL, fg="#718096",
                  font=("Segoe UI", 8)).pack(anchor="w", padx=15, pady=(1, 0))
 
+    def build_action_buttons(self, parent):
         self.section_label(parent, "Actions", 25)
         self.make_button(parent, "Clear canvas", self.clear_canvas, PANEL_LIGHT, TEXT).pack(fill="x", padx=13, pady=3)
         self.make_button(parent, "Save as PNG  ↗", self.save_image, "#263d3a", ACCENT).pack(fill="x", padx=13, pady=(7, 4))
 
+    # Palette and color controls
+
     def build_palette(self, parent):
+        self.build_color_preview(parent)
+        self.build_palette_swatches(parent)
+        self.build_custom_color_controls(parent)
+        self.build_pixel_tip(parent)
+
+    def build_color_preview(self, parent):
         self.section_label(parent, "Color", 18)
         selected = tk.Frame(parent, bg=PANEL)
         selected.pack(fill="x", padx=15)
@@ -211,6 +252,7 @@ class PixelCanvas:
         tk.Label(color_info, textvariable=self.hex_value, bg=PANEL, fg=TEXT,
                  font=("Consolas", 10, "bold")).pack(anchor="w")
 
+    def build_palette_swatches(self, parent):
         self.section_label(parent, "Palette", 25)
         palette_grid = tk.Frame(parent, bg=PANEL)
         palette_grid.pack(padx=13, anchor="w")
@@ -221,6 +263,7 @@ class PixelCanvas:
             button.grid(row=index // 4, column=index % 4, padx=4, pady=5, ipadx=3, ipady=5)
             self.palette_buttons.append((button, color))
 
+    def build_custom_color_controls(self, parent):
         self.section_label(parent, "Custom color", 25)
         hex_row = tk.Frame(parent, bg=PANEL)
         hex_row.pack(fill="x", padx=14)
@@ -231,6 +274,7 @@ class PixelCanvas:
         self.make_button(hex_row, "Use", self.apply_hex, ACCENT, BG, compact=True).pack(side="left")
         self.make_button(parent, "Choose from color wheel…", self.choose_color, PANEL_LIGHT, TEXT).pack(fill="x", padx=14, pady=(8, 0))
 
+    def build_pixel_tip(self, parent):
         note = tk.Frame(parent, bg=PANEL_LIGHT, highlightthickness=1, highlightbackground=LINE)
         note.pack(fill="x", padx=13, pady=(28, 12), side="bottom")
         tk.Label(note, text="PIXEL TIP", bg=PANEL_LIGHT, fg=ACCENT,
@@ -270,13 +314,26 @@ class PixelCanvas:
         self.status_value.set(f"{tool.title()} tool selected")
         self.canvas.configure(cursor="crosshair" if tool != "picker" else "tcross")
 
+    # Canvas state, layout and rendering
+
+    @staticmethod
+    def blank_pixels(width, height):
+        return [[WHITE] * width for _ in range(height)]
+
+    def board_offsets(self):
+        board_width = self.width * self.cell_size
+        board_height = self.height * self.cell_size
+        return (
+            max(24, (self.canvas.winfo_width() - board_width) // 2),
+            max(24, (self.canvas.winfo_height() - board_height) // 2)
+        )
+
     def draw_canvas(self):
         self.canvas.delete("all")
         self.rectangles = []
         board_width = self.width * self.cell_size
         board_height = self.height * self.cell_size
-        self.offset_x = max(24, (self.canvas.winfo_width() - board_width) // 2)
-        self.offset_y = max(24, (self.canvas.winfo_height() - board_height) // 2)
+        self.offset_x, self.offset_y = self.board_offsets()
         for row in range(self.height):
             line = []
             y1 = self.offset_y + row * self.cell_size
@@ -299,8 +356,7 @@ class PixelCanvas:
     def canvas_resized(self, event=None):
         if not hasattr(self, "canvas"):
             return
-        new_x = max(24, (self.canvas.winfo_width() - self.width * self.cell_size) // 2)
-        new_y = max(24, (self.canvas.winfo_height() - self.height * self.cell_size) // 2)
+        new_x, new_y = self.board_offsets()
         if new_x != self.offset_x or new_y != self.offset_y:
             self.offset_x = new_x
             self.offset_y = new_y
@@ -332,6 +388,8 @@ class PixelCanvas:
         self.pixels = updated
         self.draw_canvas()
         self.status_value.set(f"Canvas resized to {self.width} × {self.height}")
+
+    # Drawing tools
 
     def pixel_at(self, event):
         x = self.canvas.canvasx(event.x) - self.offset_x
@@ -389,6 +447,8 @@ class PixelCanvas:
         self.draw_canvas()
         self.status_value.set("Area filled")
 
+    # Mouse interaction
+
     def start_action(self, event):
         point = self.pixel_at(event)
         if point is None:
@@ -416,6 +476,8 @@ class PixelCanvas:
     def stop_action(self, event=None):
         self.drawing = False
         self.last_pixel = None
+
+    # File and canvas actions
 
     def save_image(self):
         path = filedialog.asksaveasfilename(
